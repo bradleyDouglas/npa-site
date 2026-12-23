@@ -1,4 +1,7 @@
 import { NextResponse } from 'next/server';
+import { track } from '@vercel/analytics/server';
+import { deliverEntry, deliveryConfigured } from '@/lib/deliver-entry';
+import { allowRequest, clientKey } from '@/lib/rate-limit';
 
 const FORMS = ['home', 'facility', 'league', 'district', 'join'];
 const FIELDS = [
@@ -9,6 +12,13 @@ const FIELDS = [
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
 
 export async function POST(request: Request) {
+  if (!allowRequest(clientKey(request))) {
+    return NextResponse.json(
+      { error: 'Please wait a few minutes and try again.' },
+      { status: 429, headers: { 'retry-after': '600' } },
+    );
+  }
+
   const raw = await request.text();
   if (raw.length > 10_000) return fail('That entry is too long.', 413);
 
@@ -34,20 +44,22 @@ export async function POST(request: Request) {
   if (!entry.fullname) return fail('Please add your name.', 400);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(entry.email ?? '')) return fail('Please check your email address.', 400);
 
-  const target = process.env.FORM_WEBHOOK_URL;
-  if (!target) return fail('This form is not connected yet, so nothing was sent.', 503);
+  if (!deliveryConfigured()) return fail('This form is not connected yet, so nothing was sent.', 503);
 
   try {
-    const res = await fetch(target, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ...entry, receivedAt: new Date().toISOString() }),
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok) throw new Error(`Webhook answered ${res.status}`);
+    await deliverEntry({ ...entry, receivedAt: new Date().toISOString() });
   } catch (error) {
     console.error('Form delivery failed', error);
     return fail('That did not go through. Please try again in a minute.', 502);
+  }
+
+  // Hobby plans do not show custom events, so the log line is the count that
+  // always works. track() records the same event when the plan allows it.
+  console.info('form_submit', entry.form);
+  try {
+    await track('form_submit', { form: entry.form });
+  } catch (error) {
+    console.error('Form analytics failed', error);
   }
   return NextResponse.json({ ok: true });
 }

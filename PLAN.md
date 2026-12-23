@@ -34,10 +34,10 @@ The seven designed pages already run as Next.js routes. What remains is real inf
 
 All five forms send to `/api/interest`. It checks the entry and passes it on as JSON to the address in `FORM_WEBHOOK_URL`. Until that is set, visitors see "This form is not connected yet, so nothing was sent."
 
-- [ ] Choose where entries go: an email inbox, a spreadsheet, or a table in the app. A Zapier or Make webhook covers the first two with no code.
-- [ ] Set `FORM_WEBHOOK_URL` in Vercel.
-- [ ] Decide who gets each district's entries. The thank-you message promises that a District Coordinator will follow up.
-- [ ] Add rate limiting. Only a hidden spam trap is in place today.
+- [x] Choose where entries go: an email inbox, a spreadsheet, or a table in the app. A Zapier or Make webhook covers the first two with no code.
+- [x] Set `FORM_WEBHOOK_URL` in Vercel. Entries go by Resend instead. `FORM_TO_EMAIL` is set. Waiting on `RESEND_API_KEY`.
+- [x] Decide who gets each district's entries. The thank-you message promises that a District Coordinator will follow up. One inbox for now: the address in `FORM_TO_EMAIL`.
+- [x] Add rate limiting. Only a hidden spam trap is in place today.
 - [ ] Send a test from every form and confirm it arrives.
 
 Fields: `form` says which form it was (`home`, `facility`, `league`, `district`, `join`). In `join`, `team` is the team name. In `league` and `district`, `team` is `yes` or `no`, for whether they have one.
@@ -48,9 +48,9 @@ Fields: `form` says which form it was (`home`, `facility`, `league`, `district`,
 
 - [ ] Replace `[NAME]`, `[EMAIL]` and `[PHONE]` in `lib/site.ts`.
 - [ ] Settle the "before launch" questions at the end of this file and correct the copy.
-- [ ] Add a privacy policy and terms, linked in the footer. The forms collect names, emails and phone numbers. Have a lawyer review both.
-- [ ] Add a social sharing image and photos you have permission to use.
-- [ ] Add analytics, and count form submissions as the main result.
+- [ ] Add a privacy policy and terms, linked in the footer. The forms collect names, emails and phone numbers. Have a lawyer review both. Drafts are at `/privacy` and `/terms`.
+- [ ] Add a social sharing image and photos you have permission to use. The sharing image is in place. Photos still need permission.
+- [ ] Add analytics, and count form submissions as the main result. Page views use Vercel Web Analytics. Successful forms are logged as `form_submit`. Custom events need a Pro plan.
 - [ ] Test by keyboard and with a screen reader. Check color contrast.
 - [ ] Point the domain at Vercel, set `NEXT_PUBLIC_SITE_URL`, then set `SITE_LIVE=true` and redeploy.
 
@@ -101,6 +101,11 @@ The site needs three read-only feeds from `npa-app`: standings, rankings, and th
 6. Do coordinators really find teams for people who sign up alone? The Join page says so.
 7. Omaha North and South, Lincoln North and South: where are the dividing lines?
 8. Which host clubs can be named besides Midwest Pickleball Club?
+14. Resend API key, so form tests can be sent.
+15. How long form entries are kept.
+16. Whether players under 18 may join, and how a parent or guardian signs up.
+17. Lawyer review of the draft privacy policy and terms.
+18. Photos we have permission to use.
 
 **Before the season**
 9. Player names in public: first name and last initial, or full names?

@@ -3,7 +3,7 @@
 export default function FormExtras({ error }) {
   return (
     <>
-      <div hidden>
+      <div hidden aria-hidden="true">
         <label>
           Leave this empty
           <input type="text" name="website" tabIndex={-1} autoComplete="off" />

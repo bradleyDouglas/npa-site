@@ -4,22 +4,14 @@ import { Component } from 'react';
 import Link from 'next/link';
 import FormExtras from '@/components/FormExtras';
 import { sendForm } from '@/lib/forms';
-import { contact } from '@/lib/site';
-import Logo from '@/components/site/Logo';
+import Header from '@/components/site/Header';
+import Footer from '@/components/site/Footer';
 
 const DIVS = [[12, 3.5], [14, 4], [16, 4.5], [18, 5]];
 export default class LeagueView extends Component {
-  state = { lines: [1, 1, 0, 1, 0, null, null], r: [3.7, 3.6, 3.4, 3.2], menu: false, sent: false, w: 1440 };
-  rootRef = (el) => { this.el = el; };
-  componentDidMount() {
-    if (!this.el) return;
-    const read = () => { const w = this.el && this.el.clientWidth; if (w && w !== this.state.w) this.setState({ w }); };
-    read();
-    if (typeof ResizeObserver !== 'undefined') { this.ro = new ResizeObserver(read); this.ro.observe(this.el); }
-  }
-  componentWillUnmount() { if (this.ro) this.ro.disconnect(); }
+  state = { lines: [1, 1, 0, 1, 0, null, null], r: [3.7, 3.6, 3.4, 3.2], sent: false };
   renderVals() {
-    const s = this.state, wide = s.w >= 1020, L = s.lines;
+    const s = this.state, L = s.lines;
     const mark = (i, v) => () => { const n = L.slice(); n[i] = n[i] === v ? null : v; if (i < 6) n[6] = null; this.setState({ lines: n }); };
     const line = (i) => ({ w: L[i] === 1, x: L[i] === 0, win: mark(i, 1), lose: mark(i, 0), wb: L[i] === 1 ? '#B3122E' : '#F4EEE1', wc: L[i] === 1 ? '#FFFFFF' : '#4A4641', lb: L[i] === 0 ? '#2B2B2B' : '#F4EEE1', lc: L[i] === 0 ? '#FFFFFF' : '#4A4641' });
     const six = L.slice(0, 6), won = six.filter((v) => v === 1).length, lost = six.filter((v) => v === 0).length, left = 6 - won - lost;
@@ -35,8 +27,6 @@ export default class LeagueView extends Component {
     const div = (n) => (pick && pick[0] === n ? { bg: '#B3122E', fg: '#FFFFFF', sh: '0 10px 24px -12px rgba(142,14,37,.6)' } : { bg: '#FFFFFF', fg: '#2B2B2B', sh: '0 0 0 1px #E3DCCE' });
     const player = (i) => ({ v: s.r[i], t: s.r[i].toFixed(2), set: (e) => { const n = s.r.slice(); n[i] = Number(e.target.value); this.setState({ r: n }); } });
     return {
-      rootRef: this.rootRef, menu: s.menu, menuOpen: s.menu && !wide,
-      toggleMenu: () => this.setState({ menu: !s.menu }), closeMenu: () => this.setState({ menu: false }),
       l1: line(0), l2: line(1), l3: line(2), l4: line(3), l5: line(4), l6: line(5), l7: line(6), tied, verdict, score: a + '-' + b,
       ptsA: [0, 2, 4].reduce((t, i) => t + (L[i] === 1 ? 10 : L[i] === 0 ? 3 : 0), 0),
       q1: player(0), q2: player(1), q3: player(2), q4: player(3), sum: total.toFixed(2), fit,
@@ -48,52 +38,8 @@ export default class LeagueView extends Component {
   render() {
     const v = this.renderVals();
     return (
-      <div ref={v.rootRef} style={{ containerType: "inline-size", position: "relative", background: "#FFFFFF", color: "var(--npa-charcoal)", fontFamily: "var(--font-body)", fontSize: "18px", lineHeight: "1.55", WebkitFontSmoothing: "antialiased" }}>
-        {/* NAV */}
-        <header style={{ position: "sticky", top: "12px", zIndex: "20", height: "0", padding: "0 clamp(12px, 2.2cqw, 32px)" }}>
-          <div style={{ position: "relative", top: "12px", maxWidth: "1248px", margin: "0 auto", boxSizing: "border-box", background: "#FFFFFF", borderRadius: "16px", boxShadow: "0 0 0 1px var(--npa-line-soft), 0 4px 12px -4px rgba(43,43,43,.2)", padding: "10px 12px 10px 18px" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "24px", minHeight: "48px" }}>
-              <Link href="/" aria-label="Nebraska Pickleball Association, home" style={{ display: "flex", alignItems: "center", gap: "12px", color: "var(--npa-charcoal)", textDecoration: "none" }}>
-                <Logo width={52} height={24} />
-                <span style={{ display: "flex", flexDirection: "column", fontFamily: "var(--font-heading)", textTransform: "uppercase", lineHeight: "1" }}>
-                  <span style={{ fontWeight: "700", fontSize: "20px", letterSpacing: ".01em", whiteSpace: "nowrap" }}>Nebraska Pickleball</span>
-                  <span style={{ fontSize: "13px", letterSpacing: ".12em", marginTop: "2px" }}>Association</span>
-                </span>
-              </Link>
-              <div className="only-wide">
-                <nav aria-label="Main" style={{ display: "flex", alignItems: "center", gap: "28px", fontSize: "16px", fontWeight: "600" }}>
-                  <a className="lk" href="#league" aria-current="page" style={{ color: "var(--npa-red)" }}>The league</a>
-                  <Link className="lk" href="/districts">Districts</Link>
-                  <Link className="lk" href="/standings">Standings</Link>
-                  <Link className="lk" href="/join">Cost</Link>
-                  <Link className="lk" href="/facilities">For facilities</Link>
-                </nav>
-                <div style={{ display: "flex", gap: "10px" }}>
-                  <Link className="bs" href="/facilities" style={{ display: "inline-flex", alignItems: "center", minHeight: "44px", boxSizing: "border-box", padding: "0 16px", borderRadius: "8px", fontSize: "16px", fontWeight: "600", textDecoration: "none", whiteSpace: "nowrap" }}>Host the league</Link>
-                  <Link className="bp" href="/join" style={{ display: "inline-flex", alignItems: "center", minHeight: "44px", boxSizing: "border-box", padding: "0 16px", borderRadius: "8px", fontSize: "16px", fontWeight: "600", textDecoration: "none", whiteSpace: "nowrap" }}>Join the league</Link>
-                </div>
-              </div>
-              <div className="only-narrow">
-                <button type="button" onClick={v.toggleMenu} aria-label="Menu" aria-expanded={v.menu} style={{ width: "44px", height: "44px", border: "0", borderRadius: "8px", background: "transparent", display: "grid", placeItems: "center", cursor: "pointer" }}>
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2B2B2B" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                    <path d="M3 7h18M3 12h18M3 17h18" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-            {v.menuOpen ? (<>
-              <nav aria-label="Main" onClick={v.closeMenu} style={{ display: "flex", flexDirection: "column", padding: "8px 6px 8px 0", fontWeight: "600", fontSize: "18px" }}>
-                <Link className="lk" href="/" style={{ padding: "10px 0" }}>Home</Link>
-                <a className="lk" href="#league" style={{ padding: "10px 0" }}>The league</a>
-                <Link className="lk" href="/districts" style={{ padding: "10px 0" }}>Districts</Link>
-                <Link className="lk" href="/standings" style={{ padding: "10px 0" }}>Standings</Link>
-                <Link className="lk" href="/join" style={{ padding: "10px 0" }}>Cost</Link>
-                <Link className="lk" href="/facilities" style={{ padding: "10px 0" }}>For facilities</Link>
-                <Link className="bp" href="/join" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "48px", borderRadius: "8px", textDecoration: "none", marginTop: "8px" }}>Join the league</Link>
-              </nav>
-            </>) : null}
-          </div>
-        </header>
+      <div data-page="" style={{ containerType: "inline-size", position: "relative", background: "#FFFFFF", color: "var(--npa-charcoal)", fontFamily: "var(--font-body)", fontSize: "18px", lineHeight: "1.55", WebkitFontSmoothing: "antialiased" }}>
+        <Header page="league" overlay />
         <main id="content">
           {/* HERO */}
           <section id="league" style={{ position: "relative", overflow: "hidden", background: "var(--npa-red)", color: "#fff", padding: "clamp(136px, 12.4cqw, 178px) clamp(20px, 2.2cqw, 32px) clamp(64px, 7.2cqw, 104px)" }}>
@@ -816,47 +762,7 @@ export default class LeagueView extends Component {
           </section>
           {/* FOOTER */}
         </main>
-        <footer style={{ background: "var(--npa-charcoal)", color: "#C9C3B6", padding: "64px clamp(20px, 2.2cqw, 32px) 40px" }}>
-          <div style={{ maxWidth: "1216px", margin: "0 auto", display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "40px 64px" }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: "16px", maxWidth: "340px" }}>
-              <Logo width={104} height={48} alt="Nebraska Pickleball Association mark" />
-              <span style={{ fontFamily: "var(--font-heading)", textTransform: "uppercase", lineHeight: "1", color: "var(--npa-cream)" }}>
-                <span style={{ display: "block", fontWeight: "700", fontSize: "28px" }}>Nebraska Pickleball</span>
-                <span style={{ display: "block", fontSize: "18px", letterSpacing: ".12em", marginTop: "4px" }}>Association</span>
-              </span>
-              <span style={{ fontSize: "17px" }}>Growing the game across the state of Nebraska.</span>
-            </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "32px 72px", fontSize: "17px" }}>
-              <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                <strong style={{ fontWeight: "600", color: "var(--npa-cream)" }}>Players</strong>
-                <Link className="fl" href="/league">The league</Link>
-                <Link className="fl" href="/districts">Districts</Link>
-                <Link className="fl" href="/standings">Standings</Link>
-                <Link className="fl" href="/league">Levels and ratings</Link>
-                <Link className="fl" href="/join">Membership and fees</Link>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                <strong style={{ fontWeight: "600", color: "var(--npa-cream)" }}>Facilities</strong>
-                <Link className="fl" href="/facilities">Why host</Link>
-                <Link className="fl" href="/facilities">Become a partner</Link>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                <strong style={{ fontWeight: "600", color: "var(--npa-cream)" }}>Contact</strong>
-                <span>
-                  {contact.email}
-                </span>
-                <span>
-                  {contact.phone}
-                </span>
-                <Link className="fl" href="/">The Foundation</Link>
-              </div>
-            </div>
-          </div>
-          <div style={{ maxWidth: "1216px", margin: "48px auto 0", borderTop: "1px solid #474747", paddingTop: "24px", fontSize: "15px", display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "8px 32px" }}>
-            <span>© 2026 Nebraska Pickleball Association</span>
-            <span>Nebraska Team Pickleball is the NPA's statewide team league.</span>
-          </div>
-        </footer>
+        <Footer />
       </div>
     );
   }

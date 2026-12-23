@@ -4,9 +4,9 @@ import { Component, Fragment } from 'react';
 import Link from 'next/link';
 import FormExtras from '@/components/FormExtras';
 import { sendForm } from '@/lib/forms';
-import { contact } from '@/lib/site';
 import { SHAPES } from '@/lib/district-map';
-import Logo from '@/components/site/Logo';
+import Header from '@/components/site/Header';
+import Footer from '@/components/site/Footer';
 
 const NE = ['Northeast', '#B3122E'], SE = ['Southeast', '#1F5FA6'], CE = ['Central', '#D9A21B'], WE = ['West', '#2F7D55'];
 const DISTRICTS = [
@@ -35,17 +35,9 @@ const DISTRICTS = [
 const SPOTS = [[72, 422], [172, 422], [348, 422], [448, 422]];
 const LINEUPS = [[0, 1, 2, 3], [0, 2, 1, 3], [0, 2, 3, 1], [0, 1, 2, 3]];
 export default class HomeView extends Component {
-  state = { dist: 2, round: 0, form: 'player', menu: false, sent: false, w: 1440 };
-  rootRef = (el) => { this.el = el; };
-  componentDidMount() {
-    if (!this.el) return;
-    const read = () => { const w = this.el && this.el.clientWidth; if (w && w !== this.state.w) this.setState({ w }); };
-    read();
-    if (typeof ResizeObserver !== 'undefined') { this.ro = new ResizeObserver(read); this.ro.observe(this.el); }
-  }
-  componentWillUnmount() { if (this.ro) this.ro.disconnect(); }
+  state = { dist: 2, round: 0, form: 'player', sent: false };
   renderVals() {
-    const s = this.state, wide = s.w >= 1020;
+    const s = this.state;
     const raw = DISTRICTS[s.dist - 1];
     const n = raw[2], color = raw[1][1];
     const white = '0 0 0 1px #D9D2C4, 0 1px 3px rgba(43,43,43,.1)';
@@ -57,8 +49,7 @@ export default class HomeView extends Component {
     DISTRICTS.forEach((_, i) => { picks['p' + (i + 1)] = () => this.setState({ dist: i + 1 }); });
     const tab = (on) => ({ bg: on ? '#FFFFFF' : 'transparent', sh: on ? white : 'none' });
     return {
-      rootRef: this.rootRef, shapes: SHAPES, menu: s.menu, menuOpen: s.menu && !wide,
-      toggleMenu: () => this.setState({ menu: !s.menu }), closeMenu: () => this.setState({ menu: false }),
+      shapes: SHAPES,
       dist: String(s.dist), pickSelect: (e) => this.setState({ dist: Number(e.target.value) }), picks,
       d: { name: raw[0], section: raw[1][0], color, cities: raw[3], open: s.dist === 18, sends: 'Sends ' + (n === 1 ? '1 team' : n + ' teams'), shape: SHAPES['p' + s.dist] || '', dots: [0, 1, 2].map((i) => ({ fill: i < n ? color : 'transparent' })) },
       r1: round(0), r2: round(1), r3: round(2), r4: round(3),
@@ -70,7 +61,7 @@ export default class HomeView extends Component {
       v32: Array.from({ length: 32 }, (_, i) => ({ c: cols[Math.floor(i / 8)] })),
       v8: Array.from({ length: 8 }, (_, i) => ({ i })),
       isPlayer: s.form === 'player', isFacility: s.form === 'facility',
-      asPlayer: () => this.setState({ form: 'player', sent: false, menu: false }), asFacility: () => this.setState({ form: 'facility', sent: false, menu: false }),
+      asPlayer: () => this.setState({ form: 'player', sent: false }), asFacility: () => this.setState({ form: 'facility', sent: false }),
       tabP: tab(s.form === 'player'), tabF: tab(s.form === 'facility'),
       cta: s.form === 'player' ? 'Join the league' : 'Host the league',
       sent: s.sent, notSent: !s.sent, submit: (e) => sendForm(this, e, { form: 'home', type: s.form }, { sent: true }), reset: () => this.setState({ sent: false })
@@ -80,52 +71,8 @@ export default class HomeView extends Component {
   render() {
     const v = this.renderVals();
     return (
-      <div ref={v.rootRef} style={{ containerType: "inline-size", position: "relative", background: "#FFFFFF", color: "var(--npa-charcoal)", fontFamily: "var(--font-body)", fontSize: "18px", lineHeight: "1.55", WebkitFontSmoothing: "antialiased" }}>
-        {/* NAV */}
-        <header style={{ position: "sticky", top: "12px", zIndex: "20", padding: "12px clamp(12px, 2.2cqw, 32px) 0" }}>
-          <div style={{ maxWidth: "1248px", margin: "0 auto", boxSizing: "border-box", background: "#FFFFFF", borderRadius: "16px", boxShadow: "0 0 0 1px var(--npa-line-soft), 0 4px 12px -4px rgba(43,43,43,.08)", padding: "10px 12px 10px 18px" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "24px", minHeight: "48px" }}>
-              <a href="#top" aria-label="Nebraska Pickleball Association, home" style={{ display: "flex", alignItems: "center", gap: "12px", color: "var(--npa-charcoal)", textDecoration: "none" }}>
-                <Logo width={52} height={24} />
-                <span style={{ display: "flex", flexDirection: "column", fontFamily: "var(--font-heading)", textTransform: "uppercase", lineHeight: "1" }}>
-                  <span style={{ fontWeight: "700", fontSize: "20px", letterSpacing: ".01em", whiteSpace: "nowrap" }}>Nebraska Pickleball</span>
-                  <span style={{ fontSize: "13px", letterSpacing: ".12em", marginTop: "2px" }}>Association</span>
-                </span>
-              </a>
-              <div className="only-wide">
-                <nav aria-label="Main" style={{ display: "flex", alignItems: "center", gap: "28px", fontSize: "16px", fontWeight: "600" }}>
-                  <Link className="lk" href="/league">The league</Link>
-                  <Link className="lk" href="/districts">Districts</Link>
-                  <Link className="lk" href="/standings">Standings</Link>
-                  <Link className="lk" href="/join">Cost</Link>
-                  <Link className="lk" href="/facilities">For facilities</Link>
-                </nav>
-                <div style={{ display: "flex", gap: "10px" }}>
-                  <a className="bs" href="#join" onClick={v.asFacility} style={{ display: "inline-flex", alignItems: "center", minHeight: "44px", boxSizing: "border-box", padding: "0 16px", borderRadius: "8px", fontSize: "16px", fontWeight: "600", textDecoration: "none", whiteSpace: "nowrap" }}>Host the league</a>
-                  <Link className="bp" href="/join" style={{ display: "inline-flex", alignItems: "center", minHeight: "44px", boxSizing: "border-box", padding: "0 16px", borderRadius: "8px", fontSize: "16px", fontWeight: "600", textDecoration: "none", whiteSpace: "nowrap" }}>Join the league</Link>
-                </div>
-              </div>
-              <div className="only-narrow">
-                <button type="button" onClick={v.toggleMenu} aria-label="Menu" aria-expanded={v.menu} style={{ width: "44px", height: "44px", border: "0", borderRadius: "8px", background: "transparent", display: "grid", placeItems: "center", cursor: "pointer" }}>
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2B2B2B" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                    <path d="M3 7h18M3 12h18M3 17h18" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-            {v.menuOpen ? (<>
-              <nav aria-label="Main" onClick={v.closeMenu} style={{ display: "flex", flexDirection: "column", padding: "8px 6px 8px 0", fontWeight: "600", fontSize: "18px" }}>
-                <Link className="lk" href="/" style={{ padding: "10px 0" }}>Home</Link>
-                <Link className="lk" href="/league" style={{ padding: "10px 0" }}>The league</Link>
-                <Link className="lk" href="/districts" style={{ padding: "10px 0" }}>Districts</Link>
-                <Link className="lk" href="/standings" style={{ padding: "10px 0" }}>Standings</Link>
-                <Link className="lk" href="/join" style={{ padding: "10px 0" }}>Cost</Link>
-                <Link className="lk" href="/facilities" style={{ padding: "10px 0" }}>For facilities</Link>
-                <Link className="bp" href="/join" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "48px", borderRadius: "8px", textDecoration: "none", marginTop: "8px" }}>Join the league</Link>
-              </nav>
-            </>) : null}
-          </div>
-        </header>
+      <div data-page="" style={{ containerType: "inline-size", position: "relative", background: "#FFFFFF", color: "var(--npa-charcoal)", fontFamily: "var(--font-body)", fontSize: "18px", lineHeight: "1.55", WebkitFontSmoothing: "antialiased" }}>
+        <Header page="home" onHost={v.asFacility} />
         <main id="content">
           {/* HERO */}
           <div id="top" style={{ position: "relative", padding: "clamp(56px, 6.6cqw, 96px) clamp(16px, 2.2cqw, 32px) 0" }}>
@@ -884,47 +831,7 @@ export default class HomeView extends Component {
           </section>
           {/* FOOTER */}
         </main>
-        <footer style={{ background: "var(--npa-charcoal)", color: "#C9C3B6", padding: "64px clamp(20px, 2.2cqw, 32px) 40px" }}>
-          <div style={{ maxWidth: "1216px", margin: "0 auto", display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "40px 64px" }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: "16px", maxWidth: "340px" }}>
-              <Logo width={104} height={48} alt="Nebraska Pickleball Association mark" />
-              <span style={{ fontFamily: "var(--font-heading)", textTransform: "uppercase", lineHeight: "1", color: "var(--npa-cream)" }}>
-                <span style={{ display: "block", fontWeight: "700", fontSize: "28px" }}>Nebraska Pickleball</span>
-                <span style={{ display: "block", fontSize: "18px", letterSpacing: ".12em", marginTop: "4px" }}>Association</span>
-              </span>
-              <span style={{ fontSize: "17px" }}>Growing the game across the state of Nebraska.</span>
-            </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "32px 72px", fontSize: "17px" }}>
-              <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                <strong style={{ fontWeight: "600", color: "var(--npa-cream)" }}>Players</strong>
-                <Link className="fl" href="/league">The league</Link>
-                <Link className="fl" href="/districts">Districts</Link>
-                <Link className="fl" href="/standings">Standings</Link>
-                <Link className="fl" href="/league">Levels and ratings</Link>
-                <Link className="fl" href="/join">Membership and fees</Link>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                <strong style={{ fontWeight: "600", color: "var(--npa-cream)" }}>Facilities</strong>
-                <Link className="fl" href="/facilities">Why host</Link>
-                <a className="fl" href="#join" onClick={v.asFacility}>Become a partner</a>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                <strong style={{ fontWeight: "600", color: "var(--npa-cream)" }}>Contact</strong>
-                <span>
-                  {contact.email}
-                </span>
-                <span>
-                  {contact.phone}
-                </span>
-                <a className="fl" href="#foundation">The Foundation</a>
-              </div>
-            </div>
-          </div>
-          <div style={{ maxWidth: "1216px", margin: "48px auto 0", borderTop: "1px solid #474747", paddingTop: "24px", fontSize: "15px", display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "8px 32px" }}>
-            <span>© 2026 Nebraska Pickleball Association</span>
-            <span>Nebraska Team Pickleball is the NPA's statewide team league.</span>
-          </div>
-        </footer>
+        <Footer page="home" onHost={v.asFacility} />
       </div>
     );
   }

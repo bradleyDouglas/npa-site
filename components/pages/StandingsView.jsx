@@ -106,10 +106,6 @@ export default class StandingsView extends Component {
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "24px", minHeight: "48px" }}>
               <Link href="/" aria-label="Nebraska Pickleball Association, home" style={{ display: "flex", alignItems: "center", gap: "12px", color: "var(--npa-charcoal)", textDecoration: "none" }}>
                 <Logo width={52} height={24} />
-                <span style={{ display: "flex", flexDirection: "column", fontFamily: "var(--font-heading)", textTransform: "uppercase", lineHeight: "1" }}>
-                  <span style={{ fontWeight: "700", fontSize: "20px", letterSpacing: ".01em", whiteSpace: "nowrap" }}>Nebraska Pickleball</span>
-                  <span style={{ fontSize: "13px", letterSpacing: ".12em", marginTop: "2px" }}>Association</span>
-                </span>
               </Link>
               <div className="only-wide">
                 <nav aria-label="Main" style={{ display: "flex", alignItems: "center", gap: "28px", fontSize: "16px", fontWeight: "600" }}>
@@ -519,10 +515,6 @@ export default class StandingsView extends Component {
           <div style={{ maxWidth: "1216px", margin: "0 auto", display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "40px 64px" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: "16px", maxWidth: "340px" }}>
               <Logo width={104} height={48} alt="Nebraska Pickleball Association mark" />
-              <span style={{ fontFamily: "var(--font-heading)", textTransform: "uppercase", lineHeight: "1", color: "var(--npa-cream)" }}>
-                <span style={{ display: "block", fontWeight: "700", fontSize: "28px" }}>Nebraska Pickleball</span>
-                <span style={{ display: "block", fontSize: "18px", letterSpacing: ".12em", marginTop: "4px" }}>Association</span>
-              </span>
               <span style={{ fontSize: "17px" }}>Growing the game across the state of Nebraska.</span>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "32px 72px", fontSize: "17px" }}>
@@ -553,7 +545,11 @@ export default class StandingsView extends Component {
           </div>
           <div style={{ maxWidth: "1216px", margin: "48px auto 0", borderTop: "1px solid #474747", paddingTop: "24px", fontSize: "15px", display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "8px 32px" }}>
             <span>© 2026 Nebraska Pickleball Association</span>
-            <span>Nebraska Team Pickleball is the NPA's statewide team league.</span>
+            <span style={{ display: "flex", flexWrap: "wrap", gap: "8px 20px" }}>
+              <Link className="fl" href="/privacy">Privacy</Link>
+              <Link className="fl" href="/terms">Terms</Link>
+              <span>Nebraska Team Pickleball is the NPA's statewide team league.</span>
+            </span>
           </div>
         </footer>
       </div>
