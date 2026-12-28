@@ -7,6 +7,7 @@ export default defineCliConfig({
   },
   deployment: {
     autoUpdates: true,
+    appId: 'eplk8yo5qkani1thyluqn88g',
   },
   typegen: {
     enabled: true,
