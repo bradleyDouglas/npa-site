@@ -1,12 +1,36 @@
 import type { Metadata } from 'next';
-import FacilitiesView from '@/components/pages/FacilitiesView';
+import { PageBuilder } from '@/components/cms/PageBuilder';
+import { PageShell } from '@/components/cms/PageShell';
+import { metadataFromSeo } from '@/lib/cms-seo';
+import { getDistricts, getHostClubs, getLeagueSettings, getPage, getPageSeo, getSiteSettings } from '@/sanity/lib/fetch';
 
-export const metadata: Metadata = {
-  title: 'For facilities',
-  description: 'Host Nebraska Team Pickleball at your courts from March 8 to May 2. You set the court fees. We run the league.',
-  alternates: { canonical: '/facilities' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const page = await getPageSeo('facilities');
+  return metadataFromSeo({
+    seo: page.seo,
+    fallbackTitle: page.title,
+    canonical: '/facilities',
+  });
+}
 
-export default function Page() {
-  return <FacilitiesView />;
+export default async function Page() {
+  const [page, districts, league, clubs, settings] = await Promise.all([
+    getPage('facilities'),
+    getDistricts(),
+    getLeagueSettings(),
+    getHostClubs(),
+    getSiteSettings(),
+  ]);
+  return (
+    <PageShell page="facilities" overlay>
+      <PageBuilder
+        hero={page.marketingTemplate?.hero}
+        body={page.marketingTemplate?.body}
+        districts={districts}
+        league={league}
+        clubs={clubs}
+        settings={settings}
+      />
+    </PageShell>
+  );
 }

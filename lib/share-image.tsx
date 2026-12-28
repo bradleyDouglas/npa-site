@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 
-export const shareImageAlt = 'Nebraska Pickleball Association. Nebraska Team Pickleball.';
+export const shareImageAlt = 'Nebraska Pickleball Association. Bringing organized pickleball to your city.';
 export const shareImageSize = { width: 1200, height: 630 };
 export const shareImageType = 'image/png';
 
@@ -38,10 +38,10 @@ export async function shareImage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div style={{ width: 96, height: 8, background: '#B3122E' }} />
           <div style={{ fontFamily: 'Barlow Condensed', fontSize: 84, lineHeight: 0.92, textTransform: 'uppercase' }}>
-            Nebraska Team Pickleball
+            Bringing organized pickleball to your city
           </div>
           <div style={{ fontFamily: 'Barlow', fontSize: 32, color: '#C9C3B6' }}>
-            Statewide team league. Season starts March 8, 2027.
+            Leagues, tournaments, ratings and rankings across Nebraska.
           </div>
         </div>
       </div>

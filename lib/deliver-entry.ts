@@ -15,7 +15,7 @@ const LABELS: Record<string, string> = {
   size: 'Team size',
   div: 'Division',
   dupr: 'Has DUPR',
-  rating: 'Rating',
+  rating: 'DUPR rating',
   receivedAt: 'Received',
 };
 

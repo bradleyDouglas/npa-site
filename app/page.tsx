@@ -1,11 +1,29 @@
 import type { Metadata } from 'next';
-import HomeView from '@/components/pages/HomeView';
+import { PageBuilder } from '@/components/cms/PageBuilder';
+import { PageShell } from '@/components/cms/PageShell';
+import { metadataFromSeo } from '@/lib/cms-seo';
+import { getDistricts, getHomePage, getHomePageSeo, getLeagueSettings } from '@/sanity/lib/fetch';
 
-export const metadata: Metadata = {
-  description: 'Nebraska Team Pickleball is a statewide team league, sorted by skill level. Play in your district, qualify for Sectionals, and chase a State Championship.',
-  alternates: { canonical: '/' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const page = await getHomePageSeo();
+  return metadataFromSeo({
+    seo: page.seo,
+    fallbackTitle: page.title,
+    canonical: '/',
+    absoluteTitle: true,
+  });
+}
 
-export default function Page() {
-  return <HomeView />;
+export default async function Page() {
+  const [page, districts, league] = await Promise.all([getHomePage(), getDistricts(), getLeagueSettings()]);
+  return (
+    <PageShell page="home">
+      <PageBuilder
+        hero={page.marketingTemplate?.hero}
+        body={page.marketingTemplate?.body}
+        districts={districts}
+        league={league}
+      />
+    </PageShell>
+  );
 }

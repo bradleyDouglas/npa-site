@@ -1,16 +1,27 @@
 import type { Metadata } from 'next';
 import LegalPage from '@/components/site/LegalPage';
-import { contact } from '@/lib/site';
+import { metadataFromSeo } from '@/lib/cms-seo';
+import { contact as fallbackContact } from '@/lib/site';
+import { getLegalPage, getLegalPageSeo, getSiteSettings } from '@/sanity/lib/fetch';
 
-export const metadata: Metadata = {
-  title: 'Privacy',
-  description: 'How the Nebraska Pickleball Association handles names, emails, and other details sent through this site.',
-  alternates: { canonical: '/privacy' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const page = await getLegalPageSeo('privacy');
+  return metadataFromSeo({
+    seo: page.seo,
+    fallbackTitle: page.title,
+    canonical: '/privacy',
+  });
+}
 
-export default function Page() {
+export default async function Page() {
+  const [, settings] = await Promise.all([getLegalPage('privacy'), getSiteSettings()]);
+  const contact = {
+    name: settings?.contactName ?? fallbackContact.name,
+    email: settings?.email ?? fallbackContact.email,
+    phone: settings?.phone ?? fallbackContact.phone,
+  };
   return (
-    <LegalPage title="Privacy" updated="December 23, 2026">
+    <LegalPage title="Privacy" updated="December 28, 2026">
       <p>
         This draft describes how the Nebraska Pickleball Association, a for-profit LLC, handles information collected on this website. The Nebraska Pickleball Foundation is a separate nonprofit. This policy does not cover the Foundation.
       </p>
@@ -31,9 +42,13 @@ export default function Page() {
         We also receive standard technical data from the host, such as IP address and browser type, when you load a page or send a form. A hidden field is used only to catch simple spam.
       </p>
 
+      <p>
+        Registering as a player is a separate step from the forms on this site. It will also ask for a profile photo and the home address on your ID. We use the address to set your district. The photo goes on your player profile.
+      </p>
+
       <h2>Why we collect it</h2>
       <p>
-        We use form entries to follow up about the 2027 season. The thank-you message says a District Coordinator will be in touch. Until coordinator routing is decided, every form goes to one inbox.
+        We use form entries to follow up about the 2027 season. The thank-you message says the NPA will be in touch. Every form goes to one NPA inbox.
       </p>
       <p>
         We use visit counts to see whether the site is working. Form submissions are the main result we count.
@@ -50,11 +65,11 @@ export default function Page() {
 
       <h2>Your choices</h2>
       <p>
-        You can ask to see, correct, or delete the details you sent us. Write to {contact.email}. If that address is still a placeholder, use the inbox that received your form until the public contact is published.
+        You can ask to see, correct, or delete the details you sent us. Write to {contact.email}.
       </p>
 
       <h2>Children</h2>
-      <p>[WHETHER PLAYERS UNDER 18 MAY JOIN, AND HOW A PARENT OR GUARDIAN SIGNS UP]</p>
+      <p>Players must be at least 12 years old. A parent or guardian signs the waiver for players under 18, and those players' photos are hidden from the public.</p>
 
       <h2>Changes</h2>
       <p>If this policy changes, we will update the date at the top of this page.</p>

@@ -1,3 +1,12 @@
+/* Tailwind 4 for new CMS sections. Theme and utilities only: skip preflight
+   so the current designed pages keep their existing CSS until conversion. */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@source '../app/**/*.{ts,tsx,js,jsx}';
+@source '../components/**/*.{ts,tsx,js,jsx}';
+@source not '../studio';
+
 /* Brand colors. Change one here and it changes across the pages. A few shapes
    and chart colors are still written directly in components/pages. */
 :root {
@@ -17,8 +26,36 @@
   --font-heading: var(--font-barlow-condensed), 'Arial Narrow', sans-serif;
 }
 
+@theme inline {
+  --color-npa-red: var(--npa-red);
+  --color-npa-red-dark: var(--npa-red-dark);
+  --color-npa-charcoal: var(--npa-charcoal);
+  --color-npa-ink: var(--npa-ink);
+  --color-npa-muted: var(--npa-muted);
+  --color-npa-cream: var(--npa-cream);
+  --color-npa-pale: var(--npa-pale);
+  --color-npa-line: var(--npa-line);
+  --color-npa-line-soft: var(--npa-line-soft);
+  --color-npa-gold: var(--npa-gold);
+  --color-npa-blue: var(--npa-blue);
+  --color-npa-green: var(--npa-green);
+  --color-section-northeast: var(--npa-red);
+  --color-section-southeast: var(--npa-blue);
+  --color-section-central: var(--npa-gold);
+  --color-section-west: var(--npa-green);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-barlow-condensed), 'Arial Narrow', sans-serif;
+}
+
 body{margin:0;background:var(--npa-charcoal);font-family:var(--font-body)}
 a{color:#B3122E}a:hover{color:#8E0E25}
+a.cms-primary,a.cms-primary:hover{color:#fff}
+a.cms-secondary,a.cms-secondary:hover{color:#33302D}
+a.cms-link-light,a.cms-link-light:hover{color:#fff}
+a.cms-outline,a.cms-outline:hover{color:#fff}
+a.cms-slot,a.cms-slot:hover{color:var(--npa-ink)}
+a.cms-mail,a.cms-mail:hover{color:#fff}
+a.cms-ink,a.cms-ink:hover{color:var(--npa-ink)}
 .lk{color:#4A4641;text-decoration:none}.lk:hover{color:#1F1E1D}
 .fl{color:#C9C3B6;text-decoration:none}.fl:hover{color:#fff}
 .bp{color:#fff!important;background:#B3122E;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18),inset 0 -2px 0 rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.08)}.bp:hover{background:#980F27}
@@ -45,8 +82,8 @@ input[type=range]{accent-color:#B3122E;width:100%;height:32px;margin:0;cursor:po
    Doing this in CSS keeps the menu right on phones from the first paint. */
 .only-wide,.only-narrow{display:contents}
 .map-text{opacity:1}
-@container (max-width:1019.98px){.only-wide{display:none}}
-@container (min-width:1020px){.only-narrow{display:none}}
+@container (max-width:1199.98px){.only-wide{display:none}}
+@container (min-width:1200px){.only-narrow{display:none}}
 @container (max-width:759.98px){.map-text{opacity:0}}
 
 .skip{position:absolute;left:12px;top:-60px;z-index:50;padding:12px 16px;border-radius:8px;background:#fff;color:var(--npa-ink);font-weight:600}
@@ -55,3 +92,27 @@ input[type=range]{accent-color:#B3122E;width:100%;height:32px;margin:0;cursor:po
 .legal p,.legal ul{margin:16px 0 0;color:var(--npa-muted)}
 .legal li{margin:6px 0 0}
 .legal a{font-weight:600}
+
+/* Menus */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.menu-toggle{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0;border:0;background:transparent;font-size:inherit;font-weight:inherit;cursor:pointer}
+.ch-down{flex:none;transition:transform .2s}
+.menu-toggle[aria-expanded=true] .ch-down,details[open]>summary .ch-down{transform:rotate(180deg)}
+.phone-link{display:block;padding:10px 0}
+.tg{border-bottom:1px solid var(--npa-line-soft)}
+.tg summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;font-size:17px;font-weight:600;color:var(--npa-ink)}
+.tg ul{list-style:none;margin:0;padding:0 0 10px}
+.tg li>*{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;min-height:40px;font-size:16px;font-weight:500;color:var(--npa-muted)}
+.tg li>a{color:var(--npa-red)}
+.tg small{font-size:14px;color:#6B665D}
+@media (prefers-reduced-motion:reduce){.ch-down{transition:none}}
+
+/* Home: two wide cards, then three */
+.what{display:grid;gap:20px;grid-template-columns:repeat(6,minmax(0,1fr))}
+.what>*{grid-column:span 2}
+.what>:nth-child(-n+2){grid-column:span 3}
+@container (max-width:860px){.what>*,.what>:nth-child(-n+2){grid-column:1/-1}}
+
+/* Tournaments page */
+.ev{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:4px 24px;align-items:center;padding:18px 0;border-top:1px solid var(--npa-line)}
+@container (max-width:640px){.ev{grid-template-columns:minmax(0,1fr) auto}.ev>:first-child{grid-column:1/-1}}

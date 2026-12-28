@@ -1,15 +1,18 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import Logo from "@/components/site/Logo";
+import TournamentMenu from "@/components/site/TournamentMenu";
+import { hrefFromLink } from "@/lib/cms";
+import { pageFromHref, type ChromeData, type HeaderPage } from "@/lib/chrome";
 
-export type HeaderPage = "home" | "league" | "join" | "facilities" | "default";
+export type { HeaderPage };
 
 type HeaderProps = {
   page?: HeaderPage;
   overlay?: boolean;
-  onHost?: () => void;
+  chrome?: ChromeData | null;
 };
 
 const btn: CSSProperties = {
@@ -25,8 +28,6 @@ const btn: CSSProperties = {
   whiteSpace: "nowrap",
 };
 
-const menuLink: CSSProperties = { padding: "10px 0" };
-
 const menuCta: CSSProperties = {
   display: "flex",
   alignItems: "center",
@@ -37,38 +38,48 @@ const menuCta: CSSProperties = {
   marginTop: 8,
 };
 
-function NavLink({
-  href,
-  current,
-  onClick,
-  children,
-  style,
-}: {
-  href: string;
-  current?: boolean;
-  onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
-  children: ReactNode;
-  style?: CSSProperties;
-}) {
-  const props = {
-    className: "lk",
-    href,
-    onClick,
-    style: current ? { ...style, color: "var(--npa-red)" } : style,
-    "aria-current": current ? ("page" as const) : undefined,
-  };
-  if (href.startsWith("#")) return <a {...props}>{children}</a>;
-  return <Link {...props}>{children}</Link>;
-}
+const FALLBACK_LINKS: { label: string; href: string; page?: HeaderPage }[] = [
+  { label: "About the NPA", href: "/#about" },
+  { label: "Leagues", href: "/league", page: "league" },
+  { label: "Tournaments", href: "/tournaments", page: "tournaments" },
+  { label: "Districts", href: "/districts", page: "districts" },
+  { label: "Rankings", href: "/rankings", page: "rankings" },
+  { label: "Membership", href: "/join#membership" },
+  { label: "For facilities", href: "/facilities", page: "facilities" },
+];
 
-export default function Header({ page = "default", overlay = false, onHost }: HeaderProps) {
+const chevron = (
+  <svg className="ch-down" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 7.5l5 5 5-5" />
+  </svg>
+);
+
+export default function Header({ page = "default", overlay = false, chrome }: HeaderProps) {
   const [menu, setMenu] = useState(false);
+  const [tournaments, setTournaments] = useState(false);
   const [wide, setWide] = useState(true);
+  const dropdown = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+
+  const links =
+    chrome?.navigation?.items
+      ?.map((item) => {
+        const href = hrefFromLink(item);
+        if (!item.label || !href) return null;
+        return { key: item._key, label: item.label, href, page: pageFromHref(href) };
+      })
+      .filter((item): item is { key: string; label: string; href: string; page: HeaderPage | undefined } => item !== null) ??
+    FALLBACK_LINKS.map((item) => ({ key: item.label, ...item }));
+
+  const joinLabel = chrome?.navigation?.primaryCta?.link?.label ?? "Join the NPA";
+  const partnerLabel = chrome?.navigation?.secondaryCta?.link?.label ?? "Partner with us";
+  const joinPath = hrefFromLink(chrome?.navigation?.primaryCta?.link) ?? "/join";
+  const partnerPath = hrefFromLink(chrome?.navigation?.secondaryCta?.link) ?? "/facilities";
 
   useEffect(() => {
     const root = document.querySelector("[data-page]");
     if (!root) return;
-    const read = () => setWide(root.clientWidth >= 1020);
+    const read = () => setWide(root.clientWidth >= 1200);
     read();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(read);
@@ -76,18 +87,36 @@ export default function Header({ page = "default", overlay = false, onHost }: He
     return () => observer.disconnect();
   }, []);
 
-  const menuOpen = menu && !wide;
-  const closeMenu = () => setMenu(false);
-  const facilities = page === "facilities";
-  const home = page === "home";
+  useEffect(() => {
+    if (!tournaments) return;
+    const outside = (event: Event) => {
+      if (event.target instanceof Node && !dropdown.current?.contains(event.target)) setTournaments(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setTournaments(false);
+      toggle.current?.focus();
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [tournaments]);
 
-  const logo = <Logo width={52} height={24} />;
-  const logoStyle: CSSProperties = {
-    display: "flex",
-    alignItems: "center",
-    gap: 12,
-    color: "var(--npa-charcoal)",
-    textDecoration: "none",
+  const menuOpen = menu && !wide;
+  const current = (key?: HeaderPage) =>
+    key && key === page ? { "aria-current": "page" as const, style: { color: "var(--npa-red)" } } : {};
+  const partner = page === "facilities" ? "#host" : partnerPath;
+  const joinHref = page === "join" ? "#join" : joinPath;
+  const menuProps = {
+    groups: chrome?.tournamentGroups ?? null,
+    tournaments: chrome?.tournaments ?? [],
+    today: chrome?.today ?? "",
+    showPoints: chrome?.league?.showTournamentPoints,
   };
 
   return (
@@ -100,7 +129,7 @@ export default function Header({ page = "default", overlay = false, onHost }: He
     >
       <div
         style={{
-          position: overlay ? "relative" : undefined,
+          position: "relative",
           top: overlay ? 12 : undefined,
           maxWidth: 1248,
           margin: "0 auto",
@@ -113,97 +142,71 @@ export default function Header({ page = "default", overlay = false, onHost }: He
           padding: "10px 12px 10px 18px",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 24,
-            minHeight: 48,
-          }}
-        >
-          {home ? (
-            <a href="#top" aria-label="Nebraska Pickleball Association, home" style={logoStyle}>
-              {logo}
-            </a>
-          ) : (
-            <Link href="/" aria-label="Nebraska Pickleball Association, home" style={logoStyle}>
-              {logo}
-            </Link>
-          )}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 24, minHeight: 48 }}>
+          <Link
+            href={page === "home" ? "#top" : "/"}
+            aria-label="Nebraska Pickleball Association, home"
+            style={{ display: "flex", alignItems: "center", gap: 12, color: "var(--npa-charcoal)", textDecoration: "none" }}
+          >
+            <Logo width={52} height={24} />
+          </Link>
           <div className="only-wide">
-            <nav
-              aria-label="Main"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 28,
-                fontSize: 16,
-                fontWeight: 600,
-              }}
-            >
-              {facilities ? (
-                <>
-                  <NavLink href="/">Home</NavLink>
-                  <NavLink href="/league">The league</NavLink>
-                  <NavLink href="#facilities" current>
-                    For facilities
-                  </NavLink>
-                  <NavLink href="#calendar">Season calendar</NavLink>
-                  <NavLink href="#steps">How it works</NavLink>
-                </>
-              ) : (
-                <>
-                  {page === "league" ? (
-                    <NavLink href="#league" current>
-                      The league
-                    </NavLink>
-                  ) : (
-                    <NavLink href="/league">The league</NavLink>
-                  )}
-                  <NavLink href="/districts">Districts</NavLink>
-                  <NavLink href="/standings">Standings</NavLink>
-                  {page === "join" ? (
-                    <NavLink href="#cost">Cost</NavLink>
-                  ) : (
-                    <NavLink href="/join">Cost</NavLink>
-                  )}
-                  <NavLink href="/facilities">For facilities</NavLink>
-                </>
+            <nav aria-label="Main" style={{ display: "flex", alignItems: "center", gap: 24, fontSize: 16, fontWeight: 600, whiteSpace: "nowrap" }}>
+              {links.map((link) =>
+                link.page === "tournaments" ? (
+                  <div key={link.key} ref={dropdown} style={{ position: "relative" }}>
+                    <button
+                      ref={toggle}
+                      type="button"
+                      className="lk menu-toggle"
+                      aria-expanded={tournaments}
+                      aria-controls="tournament-menu"
+                      onClick={() => setTournaments((open) => !open)}
+                      style={page === "tournaments" ? { color: "var(--npa-red)" } : undefined}
+                    >
+                      {link.label}
+                      {chevron}
+                    </button>
+                    {tournaments ? (
+                      <div
+                        id="tournament-menu"
+                        onClick={(event) => {
+                          if ((event.target as Element).closest("a")) setTournaments(false);
+                        }}
+                        style={{
+                          position: "absolute",
+                          top: "calc(100% + 18px)",
+                          left: -20,
+                          width: 400,
+                          boxSizing: "border-box",
+                          padding: "8px 20px 12px",
+                          background: "#fff",
+                          borderRadius: 16,
+                          boxShadow: "0 0 0 1px var(--npa-line-soft), 0 20px 40px -16px rgba(43,43,43,.35)",
+                          whiteSpace: "normal",
+                        }}
+                      >
+                        <TournamentMenu name="tournaments-wide" {...menuProps} />
+                        <Link href="/tournaments" style={{ display: "flex", alignItems: "center", minHeight: 44, marginTop: 4 }}>
+                          See all tournaments
+                        </Link>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : (
+                  <Link key={link.key} className="lk" href={link.href} {...current(link.page)}>
+                    {link.label}
+                  </Link>
+                ),
               )}
             </nav>
             <div style={{ display: "flex", gap: 10 }}>
-              {facilities ? (
-                <>
-                  <Link className="bs" href="/" style={btn}>
-                    I'm a player
-                  </Link>
-                  <a className="bp" href="#host" style={btn}>
-                    Host the league
-                  </a>
-                </>
-              ) : (
-                <>
-                  {home ? (
-                    <a className="bs" href="#join" onClick={onHost} style={btn}>
-                      Host the league
-                    </a>
-                  ) : (
-                    <Link className="bs" href="/facilities" style={btn}>
-                      Host the league
-                    </Link>
-                  )}
-                  {page === "join" ? (
-                    <a className="bp" href="#join" style={btn}>
-                      Join the league
-                    </a>
-                  ) : (
-                    <Link className="bp" href="/join" style={btn}>
-                      Join the league
-                    </Link>
-                  )}
-                </>
-              )}
+              <Link className="bs" href={partner} style={btn}>
+                {partnerLabel}
+              </Link>
+              <Link className="bp" href={joinHref} style={btn}>
+                {joinLabel}
+              </Link>
             </div>
           </div>
           <div className="only-narrow">
@@ -213,27 +216,9 @@ export default function Header({ page = "default", overlay = false, onHost }: He
               aria-label="Menu"
               aria-expanded={menu}
               aria-controls="site-menu"
-              style={{
-                width: 44,
-                height: 44,
-                border: 0,
-                borderRadius: 8,
-                background: "transparent",
-                display: "grid",
-                placeItems: "center",
-                cursor: "pointer",
-              }}
+              style={{ width: 44, height: 44, border: 0, borderRadius: 8, background: "transparent", display: "grid", placeItems: "center", cursor: "pointer" }}
             >
-              <svg
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#2B2B2B"
-                strokeWidth="2"
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2B2B2B" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                 <path d="M3 7h18M3 12h18M3 17h18" />
               </svg>
             </button>
@@ -243,79 +228,29 @@ export default function Header({ page = "default", overlay = false, onHost }: He
           <nav
             id="site-menu"
             aria-label="Main"
-            onClick={closeMenu}
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              padding: "8px 6px 8px 0",
-              fontWeight: 600,
-              fontSize: 18,
+            onClick={(event) => {
+              if ((event.target as Element).closest("a")) setMenu(false);
             }}
+            style={{ display: "flex", flexDirection: "column", padding: "8px 6px 8px 0", fontWeight: 600, fontSize: 18, maxHeight: "calc(100dvh - 120px)", overflowY: "auto" }}
           >
-            {facilities ? (
-              <>
-                <NavLink href="/" style={menuLink}>
-                  Home
-                </NavLink>
-                <NavLink href="/league" style={menuLink}>
-                  The league
-                </NavLink>
-                <NavLink href="#calendar" style={menuLink}>
-                  Season calendar
-                </NavLink>
-                <NavLink href="#steps" style={menuLink}>
-                  How it works
-                </NavLink>
-                <NavLink href="#faq" style={menuLink}>
-                  Questions
-                </NavLink>
-                <a className="bp" href="#host" style={menuCta}>
-                  Host the league
-                </a>
-              </>
-            ) : (
-              <>
-                <NavLink href="/" style={menuLink}>
-                  Home
-                </NavLink>
-                {page === "league" ? (
-                  <NavLink href="#league" style={menuLink}>
-                    The league
-                  </NavLink>
-                ) : (
-                  <NavLink href="/league" style={menuLink}>
-                    The league
-                  </NavLink>
-                )}
-                <NavLink href="/districts" style={menuLink}>
-                  Districts
-                </NavLink>
-                <NavLink href="/standings" style={menuLink}>
-                  Standings
-                </NavLink>
-                {page === "join" ? (
-                  <NavLink href="#cost" style={menuLink}>
-                    Cost
-                  </NavLink>
-                ) : (
-                  <NavLink href="/join" style={menuLink}>
-                    Cost
-                  </NavLink>
-                )}
-                <NavLink href="/facilities" style={menuLink}>
-                  For facilities
-                </NavLink>
-                {page === "join" ? (
-                  <a className="bp" href="#join" style={menuCta}>
-                    Join the league
-                  </a>
-                ) : (
-                  <Link className="bp" href="/join" style={menuCta}>
-                    Join the league
-                  </Link>
-                )}
-              </>
-            )}
+            {links.map((link) => (
+              <div key={link.key}>
+                <Link className="lk phone-link" href={link.href} {...current(link.page)}>
+                  {link.label}
+                </Link>
+                {link.page === "tournaments" ? (
+                  <div style={{ margin: "0 0 8px", paddingLeft: 16, borderLeft: "2px solid var(--npa-line)" }}>
+                    <TournamentMenu name="tournaments-phone" {...menuProps} />
+                  </div>
+                ) : null}
+              </div>
+            ))}
+            <Link className="bs" href={partner} style={menuCta}>
+              {partnerLabel}
+            </Link>
+            <Link className="bp" href={joinHref} style={menuCta}>
+              {joinLabel}
+            </Link>
           </nav>
         ) : null}
       </div>

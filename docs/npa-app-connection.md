@@ -10,15 +10,17 @@ Found by reading the app's code on December 23, 2026.
 | --- | --- | --- |
 | Districts | 9 in the sample data | 21 |
 | Sections | East, Central, West | Northeast, Southeast, Central, West |
-| Tiebreakers | Match wins, head-to-head, line win %, line wins, game differential | Match record, lines won, head-to-head, point differential |
+| Tiebreakers | Match wins, head-to-head, line win %, line wins, game differential | Match record, team points, head-to-head, point differential, coin flip |
 | Lines per match | 4 by default | 6 |
 | 3-3 match | Counted as a tie | Settled by a singles Dreambreaker |
 | Forfeited line | Counted as 11 points | Games go to 25. Forfeit score to be decided |
-| Divisions | Level per line, such as "3.5 Women's" | Team DUPR 12, 14, 16 or 18, women's and men's |
+| Divisions | Level per line, such as "3.5 Women's" | NPA 12, 14, 16 and 18 for women and men, 50+ NPA 18 for women and men, and Open (NPA 20) |
+| Team points | Not tracked | 1 for each line won, plus 1 for winning a Dreambreaker |
+| Defaults | Not handled | A team that defaulted a line loses a 3-3 tie. If both did, the Dreambreaker is played |
 
 Two details to handle in `computeStandings`:
 - Head-to-head keeps only the latest meeting, and compares two teams at a time. Decide what happens when three teams tie.
-- The Dreambreaker must decide the match without adding to lines won, if that is the rule you confirm.
+- The Dreambreaker decides the match and adds 1 team point. It does not count toward ratings.
 
 **Map:** `data/nebraska-districts.json` in this repo is the 21-district GeoJSON. The app's Replace map screen should accept it, but this has not been tried. Create the missing districts from that screen.
 
@@ -32,13 +34,13 @@ Require a shared secret in an `Authorization: Bearer` header, stored as `PUBLIC_
 
 **Send only what is listed here.** Never send email, phone, birthdate, notes, member number or an internal user ID.
 
-### GET /api/public/standings?district=2&gender=womens&division=14
+### GET /api/public/standings?district=2&group=womens&division=14
 
 ```json
 {
   "updatedAt": "2027-04-12T03:10:00Z",
   "district": 2,
-  "gender": "womens",
+  "group": "womens",
   "division": 14,
   "sectionalSpots": 3,
   "teams": [
@@ -46,7 +48,7 @@ Require a shared secret in an `Authorization: Bearer` header, stored as `PUBLIC_
       "position": 1,
       "name": "Team name",
       "matchesWon": 4, "matchesLost": 1,
-      "linesWon": 21, "linesLost": 9,
+      "teamPoints": 22,
       "pointDiff": 66,
       "matches": [
         { "date": "2027-03-08", "opponent": "Other team", "for": 4, "against": 2 },
@@ -83,8 +85,8 @@ Add `APP_URL` and `PUBLIC_FEED_TOKEN` to this project. Neither starts with `NEXT
 // lib/feed.ts
 import 'server-only';
 
-export async function getStandings(district: number, gender: 'womens' | 'mens', division: number) {
-  const url = `${process.env.APP_URL}/api/public/standings?district=${district}&gender=${gender}&division=${division}`;
+export async function getStandings(district: number, group: 'womens' | 'mens' | 'womens-50' | 'mens-50' | 'open', division: number) {
+  const url = `${process.env.APP_URL}/api/public/standings?district=${district}&group=${group}&division=${division}`;
   const res = await fetch(url, {
     headers: { authorization: `Bearer ${process.env.PUBLIC_FEED_TOKEN}` },
     next: { revalidate: 300 },

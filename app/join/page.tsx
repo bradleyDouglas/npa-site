@@ -1,12 +1,28 @@
 import type { Metadata } from 'next';
-import JoinView from '@/components/pages/JoinView';
+import { PageBuilder } from '@/components/cms/PageBuilder';
+import { PageShell } from '@/components/cms/PageShell';
+import { metadataFromSeo } from '@/lib/cms-seo';
+import { getDistricts, getLeagueSettings, getPage, getPageSeo } from '@/sanity/lib/fetch';
 
-export const metadata: Metadata = {
-  title: 'Join the league',
-  description: 'Sign up for the 2027 Nebraska Team Pickleball season with a team or on your own. See what it costs and what happens next.',
-  alternates: { canonical: '/join' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const page = await getPageSeo('join');
+  return metadataFromSeo({
+    seo: page.seo,
+    fallbackTitle: page.title,
+    canonical: '/join',
+  });
+}
 
-export default function Page() {
-  return <JoinView />;
+export default async function Page() {
+  const [page, districts, league] = await Promise.all([getPage('join'), getDistricts(), getLeagueSettings()]);
+  return (
+    <PageShell page="join" overlay>
+      <PageBuilder
+        hero={page.marketingTemplate?.hero}
+        body={page.marketingTemplate?.body}
+        districts={districts}
+        league={league}
+      />
+    </PageShell>
+  );
 }
